@@ -190,6 +190,25 @@ export class OptionsHandler extends EventEmitter {
   }
 
   /**
+   * Gets whether a file export shows the browser's save dialog so the
+   * user picks the destination. The downloads API cannot write outside
+   * the Downloads folder, so the save dialog is the only way to choose
+   * an arbitrary location.
+   * @return {boolean} True to ask where to save, otherwise false.
+   */
+  getExportFileAskLocation() {
+    return this.options.exportFileAskLocation === true;
+  }
+  /**
+   * Sets whether a file export shows the browser's save dialog.
+   * @param {boolean} askLocation True to ask where to save.
+   */
+  setExportFileAskLocation(askLocation) {
+    this.options.exportFileAskLocation = askLocation === true;
+    this.saveOptions();
+  }
+
+  /**
    * Gets the extra info displayed for each row.
    * @return {ExtraInfos} One of the supported extra info value.
    */

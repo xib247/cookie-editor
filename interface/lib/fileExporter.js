@@ -212,7 +212,32 @@ export class FileExporter {
    * @param {function(string): void} [onProgress] Optional progress reporter.
    * @return {Promise<string>} The relative path that was requested.
    */
-  static async save(downloadsApi, content, dir, filename, ext, onProgress) {
+  /**
+   * Saves `content` to a file under the Downloads folder. The file name
+   * gets a `-N` suffix when a file with the same name already exists, so
+   * an existing file is never overwritten. When `options.askLocation` is
+   * true, the browser shows its save dialog so the user picks the
+   * destination: the downloads API cannot write outside the Downloads
+   * folder, so the dialog is the only way to choose an arbitrary path.
+   * @param {object} downloadsApi The downloads API (browser.downloads).
+   * @param {string} content File content.
+   * @param {string} dir Destination directory, relative to Downloads.
+   * @param {string} filename File name without extension.
+   * @param {string} ext File extension without the dot.
+   * @param {function(string): void} [onProgress] Optional progress reporter.
+   * @param {object} [options={}] Extra options.
+   * @param {boolean} [options.askLocation=false] Show the save dialog.
+   * @return {Promise<string>} The relative path that was requested.
+   */
+  static async save(
+    downloadsApi,
+    content,
+    dir,
+    filename,
+    ext,
+    onProgress,
+    options = {}
+  ) {
     if (!downloadsApi || typeof downloadsApi.download !== 'function') {
       throw new Error('The downloads API is not available in this browser.');
     }
@@ -228,14 +253,19 @@ export class FileExporter {
     const blob = new Blob([content], { type: `${mime};charset=utf-8` });
     const url = URL.createObjectURL(blob);
     try {
+      const askLocation = options.askLocation === true;
       if (onProgress) {
-        onProgress(`Step 4/5: starting the download of ${relativePath}...`);
+        onProgress(
+          askLocation
+            ? `Step 4/5: showing the save dialog for ${relativePath}...`
+            : `Step 4/5: starting the download of ${relativePath}...`
+        );
       }
       const downloadId = await downloadsApi.download({
         url,
         filename: relativePath,
         conflictAction: 'uniquify',
-        saveAs: false,
+        saveAs: askLocation,
       });
       if (onProgress) {
         onProgress(

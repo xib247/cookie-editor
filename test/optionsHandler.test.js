@@ -47,6 +47,15 @@ test('OptionsHandler - loadOptions merges defaults for options added by a newer 
   assert.equal(optionsHandler.getExportFileExt(), 'json');
 });
 
+test('OptionsHandler - File is a valid export format', async () => {
+  const { optionsHandler, stubs } = await createLoadedOptionsHandler();
+
+  assert.equal(optionsHandler.isExportFormatValid(ExportFormats.File), true);
+  optionsHandler.setExportFormat(ExportFormats.File);
+  assert.equal(optionsHandler.getExportFormat(), ExportFormats.File);
+  assert.equal(stubs.storage.local.set.called, true);
+});
+
 test('OptionsHandler - setters and getters update options and invoke storage.set', async () => {
   const { optionsHandler, stubs } = await createLoadedOptionsHandler();
 

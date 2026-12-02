@@ -60,6 +60,7 @@
           <option value="json">JSON</option>
           <option value="headerstring">Header String</option>
           <option value="netscape">Netscape</option>
+          <option value="file">File</option>
           <option value="ask">Ask every time</option>
         </select>
         <div class="hint" id="export-format-hint">
@@ -102,6 +103,20 @@
         <div class="hint" id="export-file-ext-hint">
           Default extension for "Export As &gt; File". "json" saves the
           cookies as JSON, "txt" saves them as a header string.
+        </div>
+      </div>
+
+      <div class="input-container">
+        <label for="export-file-ask-location">Export to File: Ask where to save</label>
+        <label class="switch">
+          <input type="checkbox" id="export-file-ask-location" aria-describedby="export-file-ask-location-hint" />
+          <span class="slider"></span>
+        </label>
+        <div class="hint" id="export-file-ask-location-hint">
+          When Enabled, every file export shows the browser's save dialog
+          so you pick the destination folder yourself. The extension can
+          only write inside the browser's Downloads folder, so the save
+          dialog is the only way to save to an arbitrary location.
         </div>
       </div>
 

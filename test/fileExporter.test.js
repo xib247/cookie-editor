@@ -140,6 +140,35 @@ test('FileExporter.findFreePath - appends -N while the name is taken', async () 
   );
 });
 
+test('FileExporter.save - shows the save dialog when askLocation is on', async () => {
+  const downloadsApi = {
+    search: sinon.stub().callsFake(async query => {
+      if (query.id !== undefined) {
+        return [{ id: 9, state: 'complete' }];
+      }
+      return [];
+    }),
+    download: sinon.stub().resolves(9),
+  };
+  sinon.stub(URL, 'createObjectURL').returns('blob:mock');
+  sinon.stub(URL, 'revokeObjectURL');
+
+  await FileExporter.save(
+    downloadsApi,
+    'content',
+    'cookies/replit',
+    'repl',
+    'json',
+    undefined,
+    { askLocation: true }
+  );
+
+  assert.equal(downloadsApi.download.calledOnce, true);
+  const options = downloadsApi.download.firstCall.args[0];
+  assert.equal(options.saveAs, true);
+  assert.equal(options.filename, 'cookies/replit/repl.json');
+});
+
 test('FileExporter.save - downloads the free path and never overwrites', async () => {
   const downloadsApi = {
     search: sinon.stub().callsFake(async query => {

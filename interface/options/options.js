@@ -23,6 +23,9 @@ document.addEventListener('DOMContentLoaded', async event => {
   const exportFileDirInput = document.getElementById('export-file-dir');
   const exportFileNameInput = document.getElementById('export-file-name');
   const exportFileExtInput = document.getElementById('export-file-ext');
+  const exportFileAskLocationInput = document.getElementById(
+    'export-file-ask-location'
+  );
   const extraInfoInput = document.getElementById('extra-info');
   const themeInput = document.getElementById('theme');
   const buttonBarTopInput = document.getElementById('button-bar-top');
@@ -47,6 +50,8 @@ document.addEventListener('DOMContentLoaded', async event => {
     exportFileDirInput.value = optionHandler.getExportFileDir();
     exportFileNameInput.value = optionHandler.getExportFileName();
     exportFileExtInput.value = optionHandler.getExportFileExt();
+    exportFileAskLocationInput.checked =
+      optionHandler.getExportFileAskLocation();
     extraInfoInput.value = optionHandler.getExtraInfo();
     themeInput.value = optionHandler.getTheme();
     buttonBarTopInput.checked = optionHandler.getButtonBarTop();
@@ -105,6 +110,14 @@ document.addEventListener('DOMContentLoaded', async event => {
         return;
       }
       optionHandler.setExportFileExt(exportFileExtInput.value);
+    });
+    exportFileAskLocationInput.addEventListener('change', event => {
+      if (!event.isTrusted) {
+        return;
+      }
+      optionHandler.setExportFileAskLocation(
+        exportFileAskLocationInput.checked
+      );
     });
     extraInfoInput.addEventListener('change', event => {
       if (!event.isTrusted) {

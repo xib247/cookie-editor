@@ -885,6 +885,9 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
       case ExportFormats.Netscape:
         exportToNetscape();
         break;
+      case ExportFormats.File:
+        showExportFileMenu();
+        break;
     }
   }
 
@@ -961,9 +964,13 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
     const dirInput = document.getElementById('export-file-dir');
     const nameInput = document.getElementById('export-file-name');
     const extInput = document.getElementById('export-file-ext');
+    const askLocationInput = document.getElementById(
+      'export-file-ask-location'
+    );
     dirInput.value = optionHandler.getExportFileDir();
     nameInput.value = getDefaultExportFileName();
     extInput.value = optionHandler.getExportFileExt();
+    askLocationInput.checked = optionHandler.getExportFileAskLocation();
     nameInput.focus({ preventScroll: true });
 
     document
@@ -975,7 +982,12 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
       .getElementById('export-file-form')
       .addEventListener('submit', event => {
         event.preventDefault();
-        exportToFile(dirInput.value, nameInput.value, extInput.value);
+        exportToFile(
+          dirInput.value,
+          nameInput.value,
+          extInput.value,
+          askLocationInput.checked
+        );
       });
   }
 
@@ -1115,7 +1127,7 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
    * @param {string} filename File name without extension.
    * @param {string} ext File extension without the dot.
    */
-  async function exportToFile(dir, filename, ext) {
+  async function exportToFile(dir, filename, ext, askLocation) {
     const buttonIcon = document
       .getElementById('export-cookies')
       .querySelector('use');
@@ -1157,11 +1169,13 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
         dir,
         filename,
         cleanExt,
-        line => appendExportFileStatus(line)
+        line => appendExportFileStatus(line),
+        { askLocation: askLocation === true }
       );
       optionHandler.setExportFileDir(FileExporter.normalizeDir(dir));
       optionHandler.setExportFileName(FileExporter.sanitizeFilename(filename));
       optionHandler.setExportFileExt(cleanExt);
+      optionHandler.setExportFileAskLocation(askLocation === true);
       appendExportFileStatus(`Step 5/5: saved to ${savedPath}.`);
       sendNotification(`Cookies exported to file: ${savedPath}`);
     } catch (error) {

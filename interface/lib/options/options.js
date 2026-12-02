@@ -17,6 +17,7 @@ export class Options {
     this.exportFileDir = '';
     this.exportFileName = '';
     this.exportFileExt = 'json';
+    this.exportFileAskLocation = false;
     this.extraInfo = ExtraInfos.Nothing;
     this.theme = Themes.Auto;
     this.buttonBarTop = false;
