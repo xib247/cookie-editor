@@ -70,6 +70,42 @@
       </div>
 
       <div class="input-container">
+        <label for="export-file-dir">Export to File: Directory</label>
+        <input type="text" id="export-file-dir" placeholder="cookies/replit" aria-describedby="export-file-dir-hint" />
+        <div class="hint" id="export-file-dir-hint">
+          Default folder for "Export As &gt; File", relative to your Downloads
+          folder. Leave empty to save directly in Downloads. You can also
+          paste a full path (for example
+          /storage/emulated/0/Downloads/cookies/replit/); only the part below
+          Downloads is used. Use a different folder per account to keep
+          exports separated.
+        </div>
+      </div>
+
+      <div class="input-container">
+        <label for="export-file-name">Export to File: File Name</label>
+        <input type="text" id="export-file-name" placeholder="repl" aria-describedby="export-file-name-hint" />
+        <div class="hint" id="export-file-name-hint">
+          Default file name for "Export As &gt; File", without extension.
+          Leave empty to use the current site's domain. When a file with the
+          same name already exists, a "-N" suffix is added
+          (repl.json, repl-1.json, ...) instead of overwriting it.
+        </div>
+      </div>
+
+      <div class="input-container">
+        <label for="export-file-ext">Export to File: Extension</label>
+        <select id="export-file-ext" aria-describedby="export-file-ext-hint">
+          <option value="json">json</option>
+          <option value="txt">txt</option>
+        </select>
+        <div class="hint" id="export-file-ext-hint">
+          Default extension for "Export As &gt; File". "json" saves the
+          cookies as JSON, "txt" saves them as a header string.
+        </div>
+      </div>
+
+      <div class="input-container">
         <label for="extra-info">Show Extra Information</label>
         <select id="extra-info" aria-describedby="v-hint">
           <option value="nothing">Nothing</option>

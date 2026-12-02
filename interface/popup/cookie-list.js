@@ -4,6 +4,7 @@ import { Animate } from '../lib/animate.js';
 import { BrowserDetector } from '../lib/browserDetector.js';
 import { Clipboard } from '../lib/clipboard.js';
 import { Cookie } from '../lib/cookie.js';
+import { FileExporter } from '../lib/fileExporter.js';
 import { GenericStorageHandler } from '../lib/genericStorageHandler.js';
 import { HeaderstringFormat } from '../lib/headerstringFormat.js';
 import { JsonFormat } from '../lib/jsonFormat.js';
@@ -503,8 +504,13 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
 
     document.addEventListener('click', function (e) {
       const exportMenu = document.querySelector('#export-menu');
+      const exportFileMenu = document.querySelector('#export-file-menu');
       // Clicks in the export menu should not dismiss it.
-      if (!exportMenu || exportMenu.contains(e.target)) {
+      if (exportMenu && exportMenu.contains(e.target)) {
+        return;
+      }
+      // Clicks in the export-to-file form should not dismiss it.
+      if (exportFileMenu && exportFileMenu.contains(e.target)) {
         return;
       }
 
@@ -515,6 +521,7 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
 
       console.log('export menu blur');
       hideExportMenu();
+      hideExportFileMenu();
     });
 
     document
@@ -916,6 +923,9 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
       .addEventListener('click', event => {
         exportToNetscape();
       });
+    document.getElementById('export-file').addEventListener('click', event => {
+      showExportFileMenu();
+    });
   }
 
   /**
@@ -927,6 +937,70 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
       containerCookie.removeChild(exportMenu);
       document.activeElement.blur();
     }
+  }
+
+  /**
+   * Shows the export-to-file form, prefilled with the saved defaults.
+   */
+  function showExportFileMenu() {
+    hideExportMenu();
+    const template = document.importNode(
+      document.getElementById('tmp-export-file').content,
+      true
+    );
+    containerCookie.appendChild(template.getElementById('export-file-menu'));
+
+    const dirInput = document.getElementById('export-file-dir');
+    const nameInput = document.getElementById('export-file-name');
+    const extInput = document.getElementById('export-file-ext');
+    dirInput.value = optionHandler.getExportFileDir();
+    nameInput.value = getDefaultExportFileName();
+    extInput.value = optionHandler.getExportFileExt();
+    nameInput.focus({ preventScroll: true });
+
+    document
+      .getElementById('export-file-cancel')
+      .addEventListener('click', event => {
+        hideExportFileMenu();
+      });
+    document
+      .getElementById('export-file-form')
+      .addEventListener('submit', event => {
+        event.preventDefault();
+        exportToFile(dirInput.value, nameInput.value, extInput.value);
+      });
+  }
+
+  /**
+   * Hides the export-to-file form.
+   */
+  function hideExportFileMenu() {
+    const fileMenu = document.getElementById('export-file-menu');
+    if (fileMenu) {
+      containerCookie.removeChild(fileMenu);
+      document.activeElement.blur();
+    }
+  }
+
+  /**
+   * Returns the default file name for a file export: the saved name, or
+   * the current tab's host when none was saved.
+   * @return {string} File name without extension.
+   */
+  function getDefaultExportFileName() {
+    const savedName = optionHandler.getExportFileName();
+    if (savedName) {
+      return savedName;
+    }
+    try {
+      const host = new URL(getCurrentTabUrl()).hostname;
+      if (host) {
+        return host;
+      }
+    } catch {
+      // No usable tab URL, fall through to the generic name.
+    }
+    return 'cookies';
   }
 
   if (typeof createHtmlFormCookie === 'undefined') {
@@ -993,6 +1067,55 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
     await Clipboard.copy(NetscapeFormat.format(loadedCookies));
 
     sendNotification('Cookies exported to clipboard as Netscape format');
+    setTimeout(() => {
+      buttonIcon.setAttribute('href', '../sprites/solid.svg#file-export');
+    }, 1500);
+  }
+
+  /**
+   * Exports all the cookies for the current tab to a file under the
+   * Downloads folder. The extension picks the content format: `json`
+   * saves JSON, `txt` saves a header string. The chosen directory, file
+   * name and extension are saved as the defaults for next time.
+   * @param {string} dir Destination directory, relative to Downloads.
+   * @param {string} filename File name without extension.
+   * @param {string} ext File extension without the dot.
+   */
+  async function exportToFile(dir, filename, ext) {
+    hideExportFileMenu();
+    const buttonIcon = document
+      .getElementById('export-cookies')
+      .querySelector('use');
+    if (buttonIcon.getAttribute('href') === '../sprites/solid.svg#check') {
+      return;
+    }
+
+    const cleanExt = FileExporter.normalizeExt(ext);
+    const content =
+      cleanExt === 'txt'
+        ? HeaderstringFormat.format(loadedCookies)
+        : JsonFormat.format(loadedCookies);
+
+    buttonIcon.setAttribute('href', '../sprites/solid.svg#check');
+    try {
+      const savedPath = await FileExporter.save(
+        browserDetector.getApi().downloads,
+        content,
+        dir,
+        filename,
+        cleanExt
+      );
+      optionHandler.setExportFileDir(FileExporter.normalizeDir(dir));
+      optionHandler.setExportFileName(FileExporter.sanitizeFilename(filename));
+      optionHandler.setExportFileExt(cleanExt);
+      sendNotification(`Cookies exported to file: ${savedPath}`);
+    } catch (error) {
+      sendNotification(
+        'Could not save the file. ' +
+          'Make sure the downloads permission is granted.'
+      );
+      console.error('Failed to export cookies to file', error);
+    }
     setTimeout(() => {
       buttonIcon.setAttribute('href', '../sprites/solid.svg#file-export');
     }, 1500);

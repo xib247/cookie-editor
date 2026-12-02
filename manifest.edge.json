@@ -30,6 +30,7 @@
 		"cookies",
 		"tabs",
 		"storage",
+		"downloads",
 		"sidePanel"
 	],
 	"host_permissions": [

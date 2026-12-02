@@ -26,7 +26,8 @@
 	"permissions": [
 		"cookies",
 		"tabs",
-		"storage"
+		"storage",
+		"downloads"
 	],
 	"optional_host_permissions": [
 		"<all_urls>"

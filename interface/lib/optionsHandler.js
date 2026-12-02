@@ -134,6 +134,62 @@ export class OptionsHandler extends EventEmitter {
   }
 
   /**
+   * Gets the default directory for file exports, relative to Downloads.
+   * @return {string} Directory, '' for the Downloads root.
+   */
+  getExportFileDir() {
+    return this.options.exportFileDir || '';
+  }
+  /**
+   * Sets the default directory for file exports, relative to Downloads.
+   * @param {string} exportFileDir Directory, '' for the Downloads root.
+   */
+  setExportFileDir(exportFileDir) {
+    this.options.exportFileDir = exportFileDir || '';
+    this.saveOptions();
+  }
+
+  /**
+   * Gets the default file name for file exports, without extension.
+   * @return {string} File name, '' when none was saved yet.
+   */
+  getExportFileName() {
+    return this.options.exportFileName || '';
+  }
+  /**
+   * Sets the default file name for file exports, without extension.
+   * @param {string} exportFileName File name, without extension.
+   */
+  setExportFileName(exportFileName) {
+    this.options.exportFileName = exportFileName || '';
+    this.saveOptions();
+  }
+
+  /**
+   * Gets the default extension for file exports, without the dot.
+   * @return {string} Extension, 'json' by default.
+   */
+  getExportFileExt() {
+    const ext = this.options.exportFileExt;
+    return ext === 'txt' || ext === 'json' ? ext : 'json';
+  }
+  /**
+   * Sets the default extension for file exports, without the dot.
+   * @param {string} exportFileExt Extension, 'json' or 'txt'.
+   */
+  setExportFileExt(exportFileExt) {
+    if (exportFileExt !== 'txt' && exportFileExt !== 'json') {
+      console.error(
+        "Tried to save an exportFileExt that doesn't exists",
+        exportFileExt
+      );
+      return;
+    }
+    this.options.exportFileExt = exportFileExt;
+    this.saveOptions();
+  }
+
+  /**
    * Gets the extra info displayed for each row.
    * @return {ExtraInfos} One of the supported extra info value.
    */

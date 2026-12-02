@@ -20,6 +20,9 @@ document.addEventListener('DOMContentLoaded', async event => {
   const showDevtoolsInput = document.getElementById('devtool-show');
   const animationsEnabledInput = document.getElementById('animations-enabled');
   const exportFormatInput = document.getElementById('export-format');
+  const exportFileDirInput = document.getElementById('export-file-dir');
+  const exportFileNameInput = document.getElementById('export-file-name');
+  const exportFileExtInput = document.getElementById('export-file-ext');
   const extraInfoInput = document.getElementById('extra-info');
   const themeInput = document.getElementById('theme');
   const buttonBarTopInput = document.getElementById('button-bar-top');
@@ -41,6 +44,9 @@ document.addEventListener('DOMContentLoaded', async event => {
     showDevtoolsInput.checked = optionHandler.getDevtoolsEnabled();
     animationsEnabledInput.checked = optionHandler.getAnimationsEnabled();
     exportFormatInput.value = optionHandler.getExportFormat();
+    exportFileDirInput.value = optionHandler.getExportFileDir();
+    exportFileNameInput.value = optionHandler.getExportFileName();
+    exportFileExtInput.value = optionHandler.getExportFileExt();
     extraInfoInput.value = optionHandler.getExtraInfo();
     themeInput.value = optionHandler.getTheme();
     buttonBarTopInput.checked = optionHandler.getButtonBarTop();
@@ -81,6 +87,24 @@ document.addEventListener('DOMContentLoaded', async event => {
         return;
       }
       optionHandler.setExportFormat(exportFormatInput.value);
+    });
+    exportFileDirInput.addEventListener('change', event => {
+      if (!event.isTrusted) {
+        return;
+      }
+      optionHandler.setExportFileDir(exportFileDirInput.value);
+    });
+    exportFileNameInput.addEventListener('change', event => {
+      if (!event.isTrusted) {
+        return;
+      }
+      optionHandler.setExportFileName(exportFileNameInput.value);
+    });
+    exportFileExtInput.addEventListener('change', event => {
+      if (!event.isTrusted) {
+        return;
+      }
+      optionHandler.setExportFileExt(exportFileExtInput.value);
     });
     extraInfoInput.addEventListener('change', event => {
       if (!event.isTrusted) {
