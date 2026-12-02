@@ -924,6 +924,10 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
         exportToNetscape();
       });
     document.getElementById('export-file').addEventListener('click', event => {
+      // Stop the click from reaching the document blur handler below,
+      // which would otherwise dismiss the file form that just opened
+      // (the File button lives in the export menu that is being hidden).
+      event.stopPropagation();
       showExportFileMenu();
     });
   }
@@ -942,7 +946,7 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
   /**
    * Shows the export-to-file form, prefilled with the saved defaults.
    */
-  function showExportFileMenu() {
+  async function showExportFileMenu() {
     hideExportMenu();
     const template = document.importNode(
       document.getElementById('tmp-export-file').content,
@@ -950,6 +954,10 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
     );
     containerCookie.appendChild(template.getElementById('export-file-menu'));
 
+    // Reload the saved options so the form always shows the latest
+    // values, even if they were changed in the Options page while this
+    // popup was already open.
+    await optionHandler.loadOptions();
     const dirInput = document.getElementById('export-file-dir');
     const nameInput = document.getElementById('export-file-name');
     const extInput = document.getElementById('export-file-ext');
@@ -1110,10 +1118,7 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
       optionHandler.setExportFileExt(cleanExt);
       sendNotification(`Cookies exported to file: ${savedPath}`);
     } catch (error) {
-      sendNotification(
-        'Could not save the file. ' +
-          'Make sure the downloads permission is granted.'
-      );
+      sendNotification(`Could not save the file. ${error.message}`);
       console.error('Failed to export cookies to file', error);
     }
     setTimeout(() => {

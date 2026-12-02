@@ -153,6 +153,37 @@ export class FileExporter {
   }
 
   /**
+   * Waits for a download to finish and verifies it completed. Throws when
+   * the download is interrupted (for example the destination is not
+   * writable), so a failed write is never reported as a success.
+   * @param {object} downloadsApi The downloads API (browser.downloads).
+   * @param {number} downloadId The id returned by downloads.download().
+   * @return {Promise<void>}
+   */
+  static async waitForCompletion(downloadsApi, downloadId) {
+    if (!downloadsApi || typeof downloadsApi.search !== 'function') {
+      return;
+    }
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      const items = await downloadsApi.search({ id: downloadId });
+      const item = items && items[0];
+      if (item) {
+        if (item.state === 'complete') {
+          return;
+        }
+        if (item.state === 'interrupted') {
+          throw new Error(
+            `Download interrupted${item.error ? `: ${item.error}` : ''}.`
+          );
+        }
+      }
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    throw new Error('Download did not finish in time.');
+  }
+
+  /**
    * Saves `content` to a file under the Downloads folder. The file name
    * gets a `-N` suffix when a file with the same name already exists, so
    * an existing file is never overwritten.
@@ -178,12 +209,13 @@ export class FileExporter {
     const blob = new Blob([content], { type: `${mime};charset=utf-8` });
     const url = URL.createObjectURL(blob);
     try {
-      await downloadsApi.download({
+      const downloadId = await downloadsApi.download({
         url,
         filename: relativePath,
         conflictAction: 'uniquify',
         saveAs: false,
       });
+      await FileExporter.waitForCompletion(downloadsApi, downloadId);
     } finally {
       URL.revokeObjectURL(url);
     }

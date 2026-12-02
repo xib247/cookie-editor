@@ -317,11 +317,16 @@ export class OptionsHandler extends EventEmitter {
    */
   async loadOptions() {
     console.log('Loading options');
-    this.options = await this.storageHandler.getLocal(optionsKey);
-    if (this.options == null) {
+    const stored = await this.storageHandler.getLocal(optionsKey);
+    if (stored == null) {
       console.log('No options found, creating new one');
       this.options = new Options();
       await this.saveOptions();
+    } else {
+      // Merge with the defaults so options added by a newer version
+      // always exist, even for users upgrading from an older version
+      // whose stored options do not have them yet.
+      this.options = Object.assign(new Options(), stored);
     }
   }
 

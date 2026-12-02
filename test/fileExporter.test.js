@@ -142,11 +142,12 @@ test('FileExporter.findFreePath - appends -N while the name is taken', async () 
 
 test('FileExporter.save - downloads the free path and never overwrites', async () => {
   const downloadsApi = {
-    search: sinon
-      .stub()
-      .resolves([
-        { filename: '/home/user/Downloads/cookies/replit/repl.json' },
-      ]),
+    search: sinon.stub().callsFake(async query => {
+      if (query.id !== undefined) {
+        return [{ id: 42, state: 'complete' }];
+      }
+      return [{ filename: '/home/user/Downloads/cookies/replit/repl.json' }];
+    }),
     download: sinon.stub().resolves(42),
   };
   const createObjectURL = sinon
@@ -171,6 +172,54 @@ test('FileExporter.save - downloads the free path and never overwrites', async (
   assert.equal(options.saveAs, false);
   assert.equal(createObjectURL.calledOnce, true);
   assert.equal(revokeObjectURL.calledOnceWith('blob:mock'), true);
+});
+
+test('FileExporter.save - throws when the download is interrupted', async () => {
+  const downloadsApi = {
+    search: sinon.stub().callsFake(async query => {
+      if (query.id !== undefined) {
+        return [{ id: 42, state: 'interrupted', error: 'FILE_ACCESS_DENIED' }];
+      }
+      return [];
+    }),
+    download: sinon.stub().resolves(42),
+  };
+  sinon.stub(URL, 'createObjectURL').returns('blob:mock');
+  sinon.stub(URL, 'revokeObjectURL');
+
+  await assert.rejects(
+    FileExporter.save(downloadsApi, 'content', '', 'repl', 'json'),
+    { message: 'Download interrupted: FILE_ACCESS_DENIED.' }
+  );
+});
+
+test('FileExporter.waitForCompletion - resolves when the download completes', async () => {
+  const downloadsApi = {
+    search: sinon
+      .stub()
+      .onFirstCall()
+      .resolves([{ id: 7, state: 'in_progress' }])
+      .onSecondCall()
+      .resolves([{ id: 7, state: 'complete' }]),
+  };
+  await FileExporter.waitForCompletion(downloadsApi, 7);
+  assert.equal(downloadsApi.search.callCount, 2);
+});
+
+test('FileExporter.waitForCompletion - throws when the download is interrupted', async () => {
+  const downloadsApi = {
+    search: sinon
+      .stub()
+      .resolves([{ id: 7, state: 'interrupted', error: 'FILE_TOO_LARGE' }]),
+  };
+  await assert.rejects(FileExporter.waitForCompletion(downloadsApi, 7), {
+    message: 'Download interrupted: FILE_TOO_LARGE.',
+  });
+});
+
+test('FileExporter.waitForCompletion - returns at once without a search API', async () => {
+  await FileExporter.waitForCompletion({}, 7);
+  await FileExporter.waitForCompletion(null, 7);
 });
 
 test('FileExporter.save - throws when the downloads API is missing', async () => {

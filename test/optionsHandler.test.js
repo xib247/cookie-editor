@@ -36,6 +36,17 @@ test('OptionsHandler - default initialization and loadOptions', async () => {
   assert.equal(optionsHandler.getTheme(), Themes.Auto);
 });
 
+test('OptionsHandler - loadOptions merges defaults for options added by a newer version', async () => {
+  const { optionsHandler } = await createLoadedOptionsHandler({
+    all_options: { exportFormat: ExportFormats.JSON },
+  });
+
+  assert.equal(optionsHandler.getExportFormat(), ExportFormats.JSON);
+  assert.equal(optionsHandler.getExportFileDir(), '');
+  assert.equal(optionsHandler.getExportFileName(), '');
+  assert.equal(optionsHandler.getExportFileExt(), 'json');
+});
+
 test('OptionsHandler - setters and getters update options and invoke storage.set', async () => {
   const { optionsHandler, stubs } = await createLoadedOptionsHandler();
 
