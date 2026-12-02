@@ -42,9 +42,8 @@ test('OptionsHandler - loadOptions merges defaults for options added by a newer 
   });
 
   assert.equal(optionsHandler.getExportFormat(), ExportFormats.JSON);
-  assert.equal(optionsHandler.getExportFileDir(), '');
-  assert.equal(optionsHandler.getExportFileName(), '');
   assert.equal(optionsHandler.getExportFileExt(), 'json');
+  assert.equal(optionsHandler.getExportFileAskLocation(), false);
 });
 
 test('OptionsHandler - File is a valid export format', async () => {

@@ -409,61 +409,6 @@
       </div>
     </template>
 
-    <template id="tmp-export-file">
-      <div id="export-file-menu">
-        <h3>Export to File:</h3>
-        <form class="form container" id="export-file-form">
-          <div>
-            <label for="export-file-dir">Directory</label>
-            <input
-              name="dir"
-              type="text"
-              id="export-file-dir"
-              placeholder="cookies/replit"
-            />
-          </div>
-          <div>
-            <label for="export-file-name">File Name</label>
-            <input
-              name="filename"
-              type="text"
-              id="export-file-name"
-              placeholder="repl"
-            />
-          </div>
-          <div>
-            <label for="export-file-ext">Extension</label>
-            <select name="ext" id="export-file-ext">
-              <option value="json">json</option>
-              <option value="txt">txt</option>
-            </select>
-          </div>
-          <div>
-            <label class="checkbox-list">
-              <input type="checkbox" id="export-file-ask-location" />
-              Ask where to save
-            </label>
-          </div>
-          <div class="hint">
-            Saved under your Downloads folder. An existing file is never
-            overwritten: a "-N" suffix is added instead. Turn on "Ask where
-            to save" to pick the destination folder yourself.
-          </div>
-          <div
-            id="export-file-status"
-            class="hint"
-            aria-live="polite"
-          ></div>
-          <div class="button-row">
-            <button id="export-file-cancel" type="button">Cancel</button>
-            <button id="export-file-save" type="submit" class="primary">
-              Save
-            </button>
-          </div>
-        </form>
-      </div>
-    </template>
-
     <template id="tmp-ad-item">
       <div>
         <span class="ad-tag">Ad</span>

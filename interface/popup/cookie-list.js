@@ -504,13 +504,8 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
 
     document.addEventListener('click', function (e) {
       const exportMenu = document.querySelector('#export-menu');
-      const exportFileMenu = document.querySelector('#export-file-menu');
       // Clicks in the export menu should not dismiss it.
       if (exportMenu && exportMenu.contains(e.target)) {
-        return;
-      }
-      // Clicks in the export-to-file form should not dismiss it.
-      if (exportFileMenu && exportFileMenu.contains(e.target)) {
         return;
       }
 
@@ -521,7 +516,6 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
 
       console.log('export menu blur');
       hideExportMenu();
-      hideExportFileMenu();
     });
 
     document
@@ -886,7 +880,7 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
         exportToNetscape();
         break;
       case ExportFormats.File:
-        showExportFileMenu();
+        exportToFile();
         break;
     }
   }
@@ -927,11 +921,7 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
         exportToNetscape();
       });
     document.getElementById('export-file').addEventListener('click', event => {
-      // Stop the click from reaching the document blur handler below,
-      // which would otherwise dismiss the file form that just opened
-      // (the File button lives in the export menu that is being hidden).
-      event.stopPropagation();
-      showExportFileMenu();
+      exportToFile();
     });
   }
 
@@ -949,95 +939,12 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
   /**
    * Shows the export-to-file form, prefilled with the saved defaults.
    */
-  async function showExportFileMenu() {
-    hideExportMenu();
-    const template = document.importNode(
-      document.getElementById('tmp-export-file').content,
-      true
-    );
-    containerCookie.appendChild(template.getElementById('export-file-menu'));
-
-    // Reload the saved options so the form always shows the latest
-    // values, even if they were changed in the Options page while this
-    // popup was already open.
-    await optionHandler.loadOptions();
-    const dirInput = document.getElementById('export-file-dir');
-    const nameInput = document.getElementById('export-file-name');
-    const extInput = document.getElementById('export-file-ext');
-    const askLocationInput = document.getElementById(
-      'export-file-ask-location'
-    );
-    dirInput.value = optionHandler.getExportFileDir();
-    nameInput.value = getDefaultExportFileName();
-    extInput.value = optionHandler.getExportFileExt();
-    askLocationInput.checked = optionHandler.getExportFileAskLocation();
-    nameInput.focus({ preventScroll: true });
-
-    document
-      .getElementById('export-file-cancel')
-      .addEventListener('click', event => {
-        hideExportFileMenu();
-      });
-    document
-      .getElementById('export-file-form')
-      .addEventListener('submit', event => {
-        event.preventDefault();
-        exportToFile(
-          dirInput.value,
-          nameInput.value,
-          extInput.value,
-          askLocationInput.checked
-        );
-      });
-  }
-
   /**
-   * Appends a diagnostic line to the export-to-file status area. The
-   * status stays visible so the user can read (and report) exactly
-   * which step failed instead of getting a silent failure.
-   * @param {string} line Status line to append.
-   */
-  function appendExportFileStatus(line) {
-    const status = document.getElementById('export-file-status');
-    if (!status) {
-      return;
-    }
-    const item = document.createElement('div');
-    item.textContent = line;
-    status.appendChild(item);
-  }
-
-  /**
-   * Clears the export-to-file status area.
-   */
-  function clearExportFileStatus() {
-    const status = document.getElementById('export-file-status');
-    if (status) {
-      status.textContent = '';
-    }
-  }
-
-  /**
-   * Hides the export-to-file form.
-   */
-  function hideExportFileMenu() {
-    const fileMenu = document.getElementById('export-file-menu');
-    if (fileMenu) {
-      containerCookie.removeChild(fileMenu);
-      document.activeElement.blur();
-    }
-  }
-
-  /**
-   * Returns the default file name for a file export: the saved name, or
-   * the current tab's host when none was saved.
+   * Returns the file name for a file export: the current tab's host,
+   * falling back to a generic name when the tab URL is not usable.
    * @return {string} File name without extension.
    */
   function getDefaultExportFileName() {
-    const savedName = optionHandler.getExportFileName();
-    if (savedName) {
-      return savedName;
-    }
     try {
       const host = new URL(getCurrentTabUrl()).hostname;
       if (host) {
@@ -1127,7 +1034,14 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
    * @param {string} filename File name without extension.
    * @param {string} ext File extension without the dot.
    */
-  async function exportToFile(dir, filename, ext, askLocation) {
+  /**
+   * Exports all the cookies for the current tab straight to a file in the
+   * browser's Downloads folder. The file name is the current tab's host
+   * and the extension comes from the saved default, so there is nothing
+   * to fill in: the browser downloads the file immediately.
+   */
+  async function exportToFile() {
+    hideExportMenu();
     const buttonIcon = document
       .getElementById('export-cookies')
       .querySelector('use');
@@ -1135,51 +1049,34 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
       return;
     }
 
-    clearExportFileStatus();
-    appendExportFileStatus('Step 1/5: checking the downloads API...');
     const downloadsApi = browserDetector.getApi().downloads;
     if (!downloadsApi || typeof downloadsApi.download !== 'function') {
-      appendExportFileStatus(
-        'FAILED at step 1: this browser does not expose ' +
-          'the downloads API. File export cannot work here.'
-      );
       sendNotification('File export failed: no downloads API in this browser.');
       return;
     }
-    appendExportFileStatus('Step 1/5: downloads API found.');
 
-    const cleanExt = FileExporter.normalizeExt(ext);
-    appendExportFileStatus(
-      `Step 2/5: formatting ${Object.keys(loadedCookies).length} ` +
-        `cookies as ${cleanExt}...`
+    const filename = getDefaultExportFileName();
+    const cleanExt = FileExporter.normalizeExt(
+      optionHandler.getExportFileExt()
     );
     const content =
       cleanExt === 'txt'
         ? HeaderstringFormat.format(loadedCookies)
         : JsonFormat.format(loadedCookies);
-    appendExportFileStatus(`Step 2/5: formatted ${content.length} characters.`);
 
-    const targetPath = FileExporter.buildRelativePath(dir, filename, cleanExt);
-    appendExportFileStatus(`Step 3/5: target path is ${targetPath}.`);
     buttonIcon.setAttribute('href', '../sprites/solid.svg#check');
     try {
       const savedPath = await FileExporter.save(
         downloadsApi,
         content,
-        dir,
+        '',
         filename,
         cleanExt,
-        line => appendExportFileStatus(line),
-        { askLocation: askLocation === true }
+        undefined,
+        { askLocation: optionHandler.getExportFileAskLocation() }
       );
-      optionHandler.setExportFileDir(FileExporter.normalizeDir(dir));
-      optionHandler.setExportFileName(FileExporter.sanitizeFilename(filename));
-      optionHandler.setExportFileExt(cleanExt);
-      optionHandler.setExportFileAskLocation(askLocation === true);
-      appendExportFileStatus(`Step 5/5: saved to ${savedPath}.`);
       sendNotification(`Cookies exported to file: ${savedPath}`);
     } catch (error) {
-      appendExportFileStatus(`FAILED: ${error.message}`);
       sendNotification(`Could not save the file. ${error.message}`);
       console.error('Failed to export cookies to file', error);
     }

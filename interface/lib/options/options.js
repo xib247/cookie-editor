@@ -14,8 +14,6 @@ export class Options {
     this.devtoolsEnabled = true;
     this.animationsEnabled = true;
     this.exportFormat = ExportFormats.Ask;
-    this.exportFileDir = '';
-    this.exportFileName = '';
     this.exportFileExt = 'json';
     this.exportFileAskLocation = false;
     this.extraInfo = ExtraInfos.Nothing;

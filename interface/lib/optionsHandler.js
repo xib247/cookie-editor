@@ -134,38 +134,6 @@ export class OptionsHandler extends EventEmitter {
   }
 
   /**
-   * Gets the default directory for file exports, relative to Downloads.
-   * @return {string} Directory, '' for the Downloads root.
-   */
-  getExportFileDir() {
-    return this.options.exportFileDir || '';
-  }
-  /**
-   * Sets the default directory for file exports, relative to Downloads.
-   * @param {string} exportFileDir Directory, '' for the Downloads root.
-   */
-  setExportFileDir(exportFileDir) {
-    this.options.exportFileDir = exportFileDir || '';
-    this.saveOptions();
-  }
-
-  /**
-   * Gets the default file name for file exports, without extension.
-   * @return {string} File name, '' when none was saved yet.
-   */
-  getExportFileName() {
-    return this.options.exportFileName || '';
-  }
-  /**
-   * Sets the default file name for file exports, without extension.
-   * @param {string} exportFileName File name, without extension.
-   */
-  setExportFileName(exportFileName) {
-    this.options.exportFileName = exportFileName || '';
-    this.saveOptions();
-  }
-
-  /**
    * Gets the default extension for file exports, without the dot.
    * @return {string} Extension, 'json' by default.
    */
