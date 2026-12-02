@@ -134,6 +134,39 @@ export class OptionsHandler extends EventEmitter {
   }
 
   /**
+   * Gets the webhook URL cookies are POSTed to by "Export As > Webhook".
+   * @return {string} Webhook URL, '' when none was set.
+   */
+  getWebhookUrl() {
+    return this.options.webhookUrl || '';
+  }
+  /**
+   * Sets the webhook URL cookies are POSTed to by "Export As > Webhook".
+   * @param {string} webhookUrl Webhook URL.
+   */
+  setWebhookUrl(webhookUrl) {
+    this.options.webhookUrl = webhookUrl || '';
+    this.saveOptions();
+  }
+
+  /**
+   * Gets the format used for webhook exports, without the dot.
+   * @return {string} 'json' or 'netscape'.
+   */
+  getWebhookFormat() {
+    return this.options.webhookFormat || 'json';
+  }
+  /**
+   * Sets the format used for webhook exports.
+   * @param {string} webhookFormat 'json' or 'netscape'.
+   */
+  setWebhookFormat(webhookFormat) {
+    this.options.webhookFormat =
+      webhookFormat === 'netscape' ? 'netscape' : 'json';
+    this.saveOptions();
+  }
+
+  /**
    * Gets the default extension for file exports, without the dot.
    * @return {string} Extension, 'json' by default.
    */

@@ -55,6 +55,26 @@ test('OptionsHandler - File is a valid export format', async () => {
   assert.equal(stubs.storage.local.set.called, true);
 });
 
+test('OptionsHandler - Webhook is a valid export format', async () => {
+  const { optionsHandler, stubs } = await createLoadedOptionsHandler();
+
+  assert.equal(optionsHandler.getWebhookUrl(), '');
+  assert.equal(optionsHandler.getWebhookFormat(), 'json');
+  assert.equal(optionsHandler.isExportFormatValid(ExportFormats.Webhook), true);
+  optionsHandler.setExportFormat(ExportFormats.Webhook);
+  assert.equal(optionsHandler.getExportFormat(), ExportFormats.Webhook);
+  optionsHandler.setWebhookUrl('https://example.com/hook?token=abc');
+  assert.equal(
+    optionsHandler.getWebhookUrl(),
+    'https://example.com/hook?token=abc'
+  );
+  optionsHandler.setWebhookFormat('netscape');
+  assert.equal(optionsHandler.getWebhookFormat(), 'netscape');
+  optionsHandler.setWebhookFormat('bogus');
+  assert.equal(optionsHandler.getWebhookFormat(), 'json');
+  assert.equal(stubs.storage.local.set.called, true);
+});
+
 test('OptionsHandler - setters and getters update options and invoke storage.set', async () => {
   const { optionsHandler, stubs } = await createLoadedOptionsHandler();
 

@@ -24,6 +24,8 @@ document.addEventListener('DOMContentLoaded', async event => {
   const exportFileAskLocationInput = document.getElementById(
     'export-file-ask-location'
   );
+  const webhookUrlInput = document.getElementById('webhook-url');
+  const webhookFormatInput = document.getElementById('webhook-format');
   const extraInfoInput = document.getElementById('extra-info');
   const themeInput = document.getElementById('theme');
   const buttonBarTopInput = document.getElementById('button-bar-top');
@@ -48,6 +50,8 @@ document.addEventListener('DOMContentLoaded', async event => {
     exportFileExtInput.value = optionHandler.getExportFileExt();
     exportFileAskLocationInput.checked =
       optionHandler.getExportFileAskLocation();
+    webhookUrlInput.value = optionHandler.getWebhookUrl();
+    webhookFormatInput.value = optionHandler.getWebhookFormat();
     extraInfoInput.value = optionHandler.getExtraInfo();
     themeInput.value = optionHandler.getTheme();
     buttonBarTopInput.checked = optionHandler.getButtonBarTop();
@@ -102,6 +106,18 @@ document.addEventListener('DOMContentLoaded', async event => {
       optionHandler.setExportFileAskLocation(
         exportFileAskLocationInput.checked
       );
+    });
+    webhookUrlInput.addEventListener('change', event => {
+      if (!event.isTrusted) {
+        return;
+      }
+      optionHandler.setWebhookUrl(webhookUrlInput.value);
+    });
+    webhookFormatInput.addEventListener('change', event => {
+      if (!event.isTrusted) {
+        return;
+      }
+      optionHandler.setWebhookFormat(webhookFormatInput.value);
     });
     extraInfoInput.addEventListener('change', event => {
       if (!event.isTrusted) {

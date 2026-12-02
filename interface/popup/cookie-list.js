@@ -13,6 +13,7 @@ import { ExportFormats } from '../lib/options/exportFormats.js';
 import { OptionsHandler } from '../lib/optionsHandler.js';
 import { PermissionHandler } from '../lib/permissionHandler.js';
 import { ThemeHandler } from '../lib/themeHandler.js';
+import { WebhookSender } from '../lib/webhookSender.js';
 import { CookieHandlerPopup } from './cookieHandlerPopup.js';
 
 (function () {
@@ -882,6 +883,9 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
       case ExportFormats.File:
         exportToFile();
         break;
+      case ExportFormats.Webhook:
+        exportToWebhook();
+        break;
     }
   }
 
@@ -923,6 +927,11 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
     document.getElementById('export-file').addEventListener('click', event => {
       exportToFile();
     });
+    document
+      .getElementById('export-webhook')
+      .addEventListener('click', event => {
+        exportToWebhook();
+      });
   }
 
   /**
@@ -978,6 +987,57 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
     await Clipboard.copy(JsonFormat.format(loadedCookies));
 
     sendNotification('Cookies exported to clipboard as JSON');
+    setTimeout(() => {
+      buttonIcon.setAttribute('href', '../sprites/solid.svg#file-export');
+    }, 1500);
+  }
+
+  /**
+   * POSTs all the cookies for the current tab to the webhook URL from the
+   * Options page. No local file is involved, so the cookies reach the
+   * target in one click. The first post asks for host permission for the
+   * webhook's origin, following the extension's usual permission flow.
+   */
+  async function exportToWebhook() {
+    hideExportMenu();
+    const buttonIcon = document
+      .getElementById('export-cookies')
+      .querySelector('use');
+    if (buttonIcon.getAttribute('href') === '../sprites/solid.svg#check') {
+      return;
+    }
+
+    const webhookUrl = optionHandler.getWebhookUrl();
+    if (!webhookUrl) {
+      sendNotification('Set the webhook URL in the Options page first.');
+      return;
+    }
+
+    const hasPermissions = await permissionHandler.checkPermissions(webhookUrl);
+    if (!hasPermissions) {
+      const granted = await permissionHandler.requestPermission(webhookUrl);
+      if (!granted) {
+        sendNotification('Webhook needs host permission for the URL origin.');
+        return;
+      }
+    }
+
+    const format = WebhookSender.normalizeFormat(
+      optionHandler.getWebhookFormat()
+    );
+    const content =
+      format === 'netscape'
+        ? NetscapeFormat.format(loadedCookies)
+        : JsonFormat.format(loadedCookies);
+
+    buttonIcon.setAttribute('href', '../sprites/solid.svg#check');
+    try {
+      const status = await WebhookSender.post(webhookUrl, content, format);
+      sendNotification(`Cookies sent to webhook (HTTP ${status}).`);
+    } catch (error) {
+      sendNotification(`Could not send to webhook. ${error.message}`);
+      console.error('Failed to export cookies to webhook', error);
+    }
     setTimeout(() => {
       buttonIcon.setAttribute('href', '../sprites/solid.svg#file-export');
     }, 1500);

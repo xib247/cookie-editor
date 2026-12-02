@@ -3,5 +3,6 @@ export const ExportFormats = Object.freeze({
   JSON: 'json',
   Netscape: 'netscape',
   File: 'file',
+  Webhook: 'webhook',
   Ask: 'ask',
 });

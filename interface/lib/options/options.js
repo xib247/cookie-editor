@@ -16,6 +16,8 @@ export class Options {
     this.exportFormat = ExportFormats.Ask;
     this.exportFileExt = 'json';
     this.exportFileAskLocation = false;
+    this.webhookUrl = '';
+    this.webhookFormat = 'json';
     this.extraInfo = ExtraInfos.Nothing;
     this.theme = Themes.Auto;
     this.buttonBarTop = false;

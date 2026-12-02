@@ -61,6 +61,7 @@
           <option value="headerstring">Header String</option>
           <option value="netscape">Netscape</option>
           <option value="file">File</option>
+          <option value="webhook">Webhook</option>
           <option value="ask">Ask every time</option>
         </select>
         <div class="hint" id="export-format-hint">
@@ -93,6 +94,29 @@
           so you pick the destination folder yourself. The extension can
           only write inside the browser's Downloads folder, so the save
           dialog is the only way to save to an arbitrary location.
+        </div>
+      </div>
+
+      <div class="input-container">
+        <label for="webhook-url">Webhook URL</label>
+        <input type="text" id="webhook-url" placeholder="https://example.com/hook" aria-describedby="webhook-url-hint" />
+        <div class="hint" id="webhook-url-hint">
+          Target for "Export As &gt; Webhook": the cookies are POSTed
+          straight to this URL, so there is no local file to move by hand.
+          A token can be embedded in the URL itself (query string) when
+          the target needs one. The first post asks for host permission
+          for the URL's origin.
+        </div>
+      </div>
+
+      <div class="input-container">
+        <label for="webhook-format">Webhook format</label>
+        <select id="webhook-format" aria-describedby="webhook-format-hint">
+          <option value="json">JSON</option>
+          <option value="netscape">Netscape</option>
+        </select>
+        <div class="hint" id="webhook-format-hint">
+          Format of the cookie data POSTed to the webhook URL.
         </div>
       </div>
 
