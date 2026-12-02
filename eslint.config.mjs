@@ -55,7 +55,12 @@ export default [
 
   // Override for Node.js configuration and test files
   {
-    files: ['eslint.config.mjs', 'playwright.config.js', 'test/**/*.js'],
+    files: [
+      'eslint.config.mjs',
+      'playwright.config.js',
+      'test/**/*.js',
+      'examples/**/*.js',
+    ],
     languageOptions: {
       globals: {
         ...globals.node,
