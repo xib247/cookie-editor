@@ -135,9 +135,10 @@ export class FileExporter {
    * @param {string} dir Destination directory, relative to Downloads.
    * @param {string} filename File name without extension.
    * @param {string} ext File extension without the dot.
+   * @param {function(string): void} [onProgress] Optional progress reporter.
    * @return {Promise<string>} A free relative path.
    */
-  static async findFreePath(downloadsApi, dir, filename, ext) {
+  static async findFreePath(downloadsApi, dir, filename, ext, onProgress) {
     const cleanDir = FileExporter.normalizeDir(dir);
     const name = FileExporter.sanitizeFilename(filename);
     const cleanExt = FileExporter.normalizeExt(ext);
@@ -146,7 +147,13 @@ export class FileExporter {
       const relativePath = cleanDir ? `${cleanDir}/${file}` : file;
       const exists = await FileExporter.pathExists(downloadsApi, relativePath);
       if (!exists) {
+        if (onProgress) {
+          onProgress(`Step 3/5: free name is ${relativePath}.`);
+        }
         return relativePath;
+      }
+      if (onProgress) {
+        onProgress(`Step 3/5: ${relativePath} exists, trying the next name.`);
       }
     }
     return FileExporter.buildRelativePath(cleanDir, name, cleanExt);
@@ -158,10 +165,17 @@ export class FileExporter {
    * writable), so a failed write is never reported as a success.
    * @param {object} downloadsApi The downloads API (browser.downloads).
    * @param {number} downloadId The id returned by downloads.download().
+   * @param {function(string): void} [onProgress] Optional progress reporter.
    * @return {Promise<void>}
    */
-  static async waitForCompletion(downloadsApi, downloadId) {
+  static async waitForCompletion(downloadsApi, downloadId, onProgress) {
     if (!downloadsApi || typeof downloadsApi.search !== 'function') {
+      if (onProgress) {
+        onProgress(
+          'Step 5/5: cannot verify the download (no search API); ' +
+            'assuming it started.'
+        );
+      }
       return;
     }
     const deadline = Date.now() + 30000;
@@ -170,6 +184,9 @@ export class FileExporter {
       const item = items && items[0];
       if (item) {
         if (item.state === 'complete') {
+          if (onProgress) {
+            onProgress('Step 5/5: download completed.');
+          }
           return;
         }
         if (item.state === 'interrupted') {
@@ -192,9 +209,10 @@ export class FileExporter {
    * @param {string} dir Destination directory, relative to Downloads.
    * @param {string} filename File name without extension.
    * @param {string} ext File extension without the dot.
+   * @param {function(string): void} [onProgress] Optional progress reporter.
    * @return {Promise<string>} The relative path that was requested.
    */
-  static async save(downloadsApi, content, dir, filename, ext) {
+  static async save(downloadsApi, content, dir, filename, ext, onProgress) {
     if (!downloadsApi || typeof downloadsApi.download !== 'function') {
       throw new Error('The downloads API is not available in this browser.');
     }
@@ -202,20 +220,34 @@ export class FileExporter {
       downloadsApi,
       dir,
       filename,
-      ext
+      ext,
+      onProgress
     );
     const cleanExt = FileExporter.normalizeExt(ext);
     const mime = cleanExt === 'json' ? 'application/json' : 'text/plain';
     const blob = new Blob([content], { type: `${mime};charset=utf-8` });
     const url = URL.createObjectURL(blob);
     try {
+      if (onProgress) {
+        onProgress(`Step 4/5: starting the download of ${relativePath}...`);
+      }
       const downloadId = await downloadsApi.download({
         url,
         filename: relativePath,
         conflictAction: 'uniquify',
         saveAs: false,
       });
-      await FileExporter.waitForCompletion(downloadsApi, downloadId);
+      if (onProgress) {
+        onProgress(
+          `Step 4/5: download started (id ${downloadId}), ` +
+            'waiting for it to finish...'
+        );
+      }
+      await FileExporter.waitForCompletion(
+        downloadsApi,
+        downloadId,
+        onProgress
+      );
     } finally {
       URL.revokeObjectURL(url);
     }

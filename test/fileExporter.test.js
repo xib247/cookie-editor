@@ -174,6 +174,43 @@ test('FileExporter.save - downloads the free path and never overwrites', async (
   assert.equal(revokeObjectURL.calledOnceWith('blob:mock'), true);
 });
 
+test('FileExporter.save - reports progress steps to the callback', async () => {
+  const steps = [];
+  const downloadsApi = {
+    search: sinon.stub().callsFake(async query => {
+      if (query.id !== undefined) {
+        return [{ id: 42, state: 'complete' }];
+      }
+      return [];
+    }),
+    download: sinon.stub().resolves(42),
+  };
+  sinon.stub(URL, 'createObjectURL').returns('blob:mock');
+  sinon.stub(URL, 'revokeObjectURL');
+
+  await FileExporter.save(
+    downloadsApi,
+    'content',
+    'cookies/replit',
+    'repl',
+    'json',
+    line => steps.push(line)
+  );
+
+  assert.ok(
+    steps.some(line => line.includes('Step 3/5: free name is')),
+    `expected a step 3 line, got: ${steps.join(' | ')}`
+  );
+  assert.ok(
+    steps.some(line => line.includes('Step 4/5: download started')),
+    `expected a step 4 line, got: ${steps.join(' | ')}`
+  );
+  assert.ok(
+    steps.some(line => line.includes('Step 5/5: download completed.')),
+    `expected a step 5 line, got: ${steps.join(' | ')}`
+  );
+});
+
 test('FileExporter.save - throws when the download is interrupted', async () => {
   const downloadsApi = {
     search: sinon.stub().callsFake(async query => {

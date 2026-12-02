@@ -980,6 +980,32 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
   }
 
   /**
+   * Appends a diagnostic line to the export-to-file status area. The
+   * status stays visible so the user can read (and report) exactly
+   * which step failed instead of getting a silent failure.
+   * @param {string} line Status line to append.
+   */
+  function appendExportFileStatus(line) {
+    const status = document.getElementById('export-file-status');
+    if (!status) {
+      return;
+    }
+    const item = document.createElement('div');
+    item.textContent = line;
+    status.appendChild(item);
+  }
+
+  /**
+   * Clears the export-to-file status area.
+   */
+  function clearExportFileStatus() {
+    const status = document.getElementById('export-file-status');
+    if (status) {
+      status.textContent = '';
+    }
+  }
+
+  /**
    * Hides the export-to-file form.
    */
   function hideExportFileMenu() {
@@ -1090,7 +1116,6 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
    * @param {string} ext File extension without the dot.
    */
   async function exportToFile(dir, filename, ext) {
-    hideExportFileMenu();
     const buttonIcon = document
       .getElementById('export-cookies')
       .querySelector('use');
@@ -1098,26 +1123,49 @@ import { CookieHandlerPopup } from './cookieHandlerPopup.js';
       return;
     }
 
+    clearExportFileStatus();
+    appendExportFileStatus('Step 1/5: checking the downloads API...');
+    const downloadsApi = browserDetector.getApi().downloads;
+    if (!downloadsApi || typeof downloadsApi.download !== 'function') {
+      appendExportFileStatus(
+        'FAILED at step 1: this browser does not expose ' +
+          'the downloads API. File export cannot work here.'
+      );
+      sendNotification('File export failed: no downloads API in this browser.');
+      return;
+    }
+    appendExportFileStatus('Step 1/5: downloads API found.');
+
     const cleanExt = FileExporter.normalizeExt(ext);
+    appendExportFileStatus(
+      `Step 2/5: formatting ${Object.keys(loadedCookies).length} ` +
+        `cookies as ${cleanExt}...`
+    );
     const content =
       cleanExt === 'txt'
         ? HeaderstringFormat.format(loadedCookies)
         : JsonFormat.format(loadedCookies);
+    appendExportFileStatus(`Step 2/5: formatted ${content.length} characters.`);
 
+    const targetPath = FileExporter.buildRelativePath(dir, filename, cleanExt);
+    appendExportFileStatus(`Step 3/5: target path is ${targetPath}.`);
     buttonIcon.setAttribute('href', '../sprites/solid.svg#check');
     try {
       const savedPath = await FileExporter.save(
-        browserDetector.getApi().downloads,
+        downloadsApi,
         content,
         dir,
         filename,
-        cleanExt
+        cleanExt,
+        line => appendExportFileStatus(line)
       );
       optionHandler.setExportFileDir(FileExporter.normalizeDir(dir));
       optionHandler.setExportFileName(FileExporter.sanitizeFilename(filename));
       optionHandler.setExportFileExt(cleanExt);
+      appendExportFileStatus(`Step 5/5: saved to ${savedPath}.`);
       sendNotification(`Cookies exported to file: ${savedPath}`);
     } catch (error) {
+      appendExportFileStatus(`FAILED: ${error.message}`);
       sendNotification(`Could not save the file. ${error.message}`);
       console.error('Failed to export cookies to file', error);
     }
